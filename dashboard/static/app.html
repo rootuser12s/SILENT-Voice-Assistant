@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SILENT V2 — Holographic Mobile Companion</title>
+  <script src="/static/crypto.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:      #020712;
+      --surface: rgba(4, 20, 42, 0.85);
+      --border:  rgba(0, 212, 255, 0.35);
+      --accent:  #00d4ff;
+      --adim:    rgba(0, 212, 255, 0.14);
+      --text:    #e6f9ff;
+      --muted:   #72b7d6;
+      --green:   #35ff8a;
+      --gdim:    rgba(53, 255, 138, 0.14);
+      --danger:  #ff5c7c;
+    }
+    html, body {
+      height: 100%;
+      background: radial-gradient(circle at 50% 10%, #051933 0%, #020712 80%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1.5px solid var(--border);
+      background: rgba(2, 10, 24, 0.96);
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 3px;
+    }
+    .brand-icon {
+      width: 26px; height: 26px;
+      border: 1.5px solid var(--accent);
+      border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--accent); font-size: 13px;
+      background: rgba(0, 212, 255, 0.1);
+    }
+    .brand em { color: var(--accent); font-style: normal; }
+    .pill {
+      display: flex; align-items: center; gap: 5px; padding: 3px 10px;
+      border-radius: 99px; background: var(--surface); border: 1px solid var(--border);
+      font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+      color: var(--muted);
+    }
+    .pill.on { background: var(--gdim); border-color: rgba(53,255,138,0.45); color: var(--green); }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+    .pill.on .dot { background: var(--green); }
+    .enc-badge {
+      font-size: 9px; font-weight: 800; letter-spacing: 1px; padding: 3px 7px;
+      border-radius: 5px; background: rgba(53,255,138,0.1); border: 1px solid rgba(53,255,138,0.3); color: var(--green);
+    }
+    .spacer { flex: 1; }
+    .hdr-btn {
+      padding: 5px 9px; border-radius: 7px; font-size: 10px; font-weight: 800;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer;
+    }
+    .hdr-btn.danger { border-color: rgba(255,92,124,0.5); color: var(--danger); }
+
+    /* Sub-bar: Mic permission state + TTS Voice playback toggle + LAN address */
+    .subbar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      background: rgba(3, 14, 30, 0.9);
+      border-bottom: 1px solid rgba(0, 212, 255, 0.18);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .subbar span.ok { color: var(--green); font-weight: 700; }
+
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 85%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 14px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+    .msg-silent {
+      align-self: flex-start;
+      background: rgba(4, 28, 58, 0.9);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+    .msg-user {
+      align-self: flex-end;
+      background: rgba(0, 118, 188, 0.35);
+      border: 1px solid rgba(0, 212, 255, 0.55);
+      border-bottom-right-radius: 4px;
+    }
+    .msg-sys {
+      align-self: center;
+      font-size: 11px;
+      color: var(--muted);
+      padding: 3px 10px;
+      border-radius: 99px;
+      background: rgba(0, 212, 255, 0.06);
+    }
+    .lbl {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    footer {
+      flex-shrink: 0;
+      padding: 10px 12px;
+      border-top: 1.5px solid var(--border);
+      background: rgba(2, 10, 24, 0.96);
+      display: flex;
+      gap: 7px;
+      align-items: center;
+    }
+    #inp {
+      flex: 1;
+      padding: 11px 13px;
+      background: rgba(1, 10, 22, 0.95);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    #inp:focus { border-color: #5cf2ff; }
+    .btn {
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-send {
+      background: linear-gradient(90deg, #0077b6, #00d4ff);
+      color: #010b16;
+      border: none;
+    }
+    #mic-btn.recording {
+      background: rgba(255, 92, 124, 0.22);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><div class="brand-icon">▼</div>SILENT <em>V2</em></div>
+    <div class="pill" id="pill"><span class="dot"></span><span id="st">Connecting</span></div>
+    <div class="enc-badge" id="enc">AES-256</div>
+    <div class="spacer"></div>
+    <button class="hdr-btn" id="tts-btn" onclick="toggleTTS()">🔊 Voice Out: ON</button>
+    <button class="hdr-btn" onclick="doReconnect()">↻ Reconnect</button>
+    <button class="hdr-btn danger" onclick="doDisconnect()">⏻ Disconnect</button>
+  </header>
+
+  <div class="subbar">
+    <div>🎤 Mic State: <span id="mic-perm">Standby</span></div>
+    <div>🔐 Paired LAN: <code>__IP__:__PORT__</code></div>
+  </div>
+
+  <main id="feed"></main>
+
+  <footer>
+    <input id="inp" placeholder="Chat with SILENT V2…" autocomplete="off">
+    <label class="btn" for="file-inp" title="Attach file or study document">📎</label>
+    <input type="file" id="file-inp" multiple accept="*/*" style="display:none">
+    <button class="btn" id="mic-btn" onclick="doMic()" title="Stream microphone to SILENT V2">🎤</button>
+    <button class="btn" id="wake-btn" onclick="doWake()" style="display:none">WAKE</button>
+    <button class="btn btn-send" onclick="doSend()">SEND</button>
+  </footer>
+
+  <script>
+    const _authToken  = sessionStorage.getItem('silent_v2_token');
+    const _sessionKey = sessionStorage.getItem('silent_v2_key');
+    let _ttsEnabled   = true;
+    let _ws           = null;
+
+    if (!_authToken) {
+      location.replace('/login');
+    }
+
+    function _authHeader() { return { 'Authorization': `Bearer ${_authToken}` }; }
+    function _authFetch(url, opts = {}) {
+      opts.headers = Object.assign({}, opts.headers, _authHeader());
+      return fetch(url, opts);
+    }
+
+    const _AES_SALT = 'SILENT-V2-DASHBOARD-v1';
+    let _aesKey = null;
+    if (_sessionKey && typeof CryptoJS !== 'undefined') {
+      _aesKey = CryptoJS.SHA256(_sessionKey + _AES_SALT);
+    }
+
+    function _encrypt(plaintext) {
+      if (!_aesKey || typeof CryptoJS === 'undefined') return null;
+      try {
+        const iv  = CryptoJS.lib.WordArray.random(16);
+        const enc = CryptoJS.AES.encrypt(
+          CryptoJS.enc.Utf8.parse(plaintext), _aesKey,
+          { iv, mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7 }
+        );
+        const hex = iv.toString(CryptoJS.enc.Hex) + enc.ciphertext.toString(CryptoJS.enc.Hex);
+        const bytes = new Uint8Array(hex.length / 2);
+        for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.substr(i * 2, 2), 16);
+        return btoa(String.fromCharCode(...bytes));
+      } catch { return null; }
+    }
+
+    const feed  = document.getElementById('feed');
+    const pill  = document.getElementById('pill');
+    const stTxt = document.getElementById('st');
+    const wakeBtn = document.getElementById('wake-btn');
+
+    function connectWebSocket() {
+      if (_ws) { try { _ws.close(); } catch (_) {} }
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      _ws = new WebSocket(`${proto}://${location.host}/ws?token=${encodeURIComponent(_authToken)}`);
+      _ws.onopen = () => {
+        pill.className = 'pill on';
+        stTxt.textContent = 'Connected';
+        sys('SILENT V2 Mobile Companion connected.');
+      };
+      _ws.onclose = () => {
+        pill.className = 'pill';
+        stTxt.textContent = 'Disconnected';
+        sys('Disconnected from SILENT V2. Tap Reconnect to resume.');
+      };
+      _ws.onmessage = (e) => {
+        const m = JSON.parse(e.data);
+        if (m.type === 'log') {
+          appendMsg(m.speaker, m.text);
+          if (m.speaker === 'silent' && _ttsEnabled && 'speechSynthesis' in window) {
+            try {
+              window.speechSynthesis.cancel();
+              const u = new SpeechSynthesisUtterance(m.text);
+              window.speechSynthesis.speak(u);
+            } catch (_) {}
+          }
+        } else if (m.type === 'status') {
+          if (m.state === 'active') {
+            pill.className = 'pill on'; stTxt.textContent = 'Online'; wakeBtn.style.display = 'none';
+          } else {
+            pill.className = 'pill'; stTxt.textContent = m.state || 'Sleeping'; wakeBtn.style.display = 'inline-block';
+          }
+        } else if (m.type === 'sys') {
+          sys(m.text);
+        }
+      };
+    }
+
+    connectWebSocket();
+
+    function toggleTTS() {
+      _ttsEnabled = !_ttsEnabled;
+      document.getElementById('tts-btn').textContent = _ttsEnabled ? '🔊 Voice Out: ON' : '🔇 Voice Out: OFF';
+    }
+
+    function appendMsg(speaker, text) {
+      const d = document.createElement('div');
+      if (speaker === 'silent') {
+        d.className = 'msg msg-silent';
+        d.innerHTML = `<div class="lbl">SILENT V2</div>${esc(text)}`;
+      } else {
+        d.className = 'msg msg-user';
+        d.innerHTML = `<div class="lbl">You (Mobile)</div>${esc(text)}`;
+      }
+      feed.appendChild(d);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function sys(text) {
+      const d = document.createElement('div');
+      d.className = 'msg msg-sys';
+      d.textContent = text;
+      feed.appendChild(d);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function doSend() {
+      const inp = document.getElementById('inp');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      inp.value = '';
+      appendMsg('user', txt);
+      const enc  = _encrypt(txt);
+      const body = enc ? { enc } : { text: txt };
+      _authFetch('/api/command', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+    }
+
+    function doWake() {
+      sys('Waking SILENT V2…');
+      _authFetch('/api/wake', { method: 'POST' });
+    }
+
+    function doReconnect() {
+      sys('Reconnecting to SILENT V2…');
+      connectWebSocket();
+    }
+
+    async function doDisconnect() {
+      try { await _authFetch('/api/disconnect', { method: 'POST' }); } catch (_) {}
+      if (_ws) { try { _ws.close(); } catch (_) {} }
+      sessionStorage.removeItem('silent_v2_token');
+      sessionStorage.removeItem('silent_v2_key');
+      location.replace('/login');
+    }
+
+    document.getElementById('inp').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doSend(); }
+    });
+
+    // File upload support
+    document.getElementById('file-inp').addEventListener('change', function () {
+      Array.from(this.files).forEach(file => {
+        const fd = new FormData();
+        fd.append('file', file);
+        sys(`Uploading ${file.name}…`);
+        _authFetch('/api/upload', { method: 'POST', body: fd })
+          .then(r => r.json())
+          .then(d => sys(d.ok ? `Uploaded ${d.name} to SILENT V2.` : `Upload failed: ${d.error}`))
+          .catch(() => sys('Upload error.'));
+      });
+      this.value = '';
+    });
+
+    // Mobile microphone streaming
+    let _micStream = null, _micCtx = null, _micWs = null, _recording = false;
+    async function doMic() {
+      const btn = document.getElementById('mic-btn');
+      const perm = document.getElementById('mic-perm');
+      if (_recording) {
+        _recording = false;
+        btn.classList.remove('recording');
+        perm.textContent = 'Granted (Idle)';
+        if (_micWs) { try { _micWs.close(); } catch (_) {} _micWs = null; }
+        if (_micCtx) { try { _micCtx.close(); } catch (_) {} _micCtx = null; }
+        if (_micStream) { _micStream.getTracks().forEach(t => t.stop()); _micStream = null; }
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        perm.textContent = 'Requires HTTPS or localhost';
+        sys('Browser microphone access requires HTTPS or enabling chrome://flags/#unsafely-treat-insecure-origin-as-secure.');
+        return;
+      }
+      try {
+        _micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        perm.textContent = 'Streaming Live';
+        perm.className = 'ok';
+        _recording = true;
+        btn.classList.add('recording');
+        const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+        _micWs = new WebSocket(`${proto}://${location.host}/ws/phone-audio?token=${encodeURIComponent(_authToken)}`);
+        _micCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+        const src = _micCtx.createMediaStreamSource(_micStream);
+        const proc = _micCtx.createScriptProcessor(4096, 1, 1);
+        proc.onaudioprocess = (e) => {
+          if (!_recording || !_micWs || _micWs.readyState !== 1) return;
+          const f32 = e.inputBuffer.getChannelData(0);
+          const i16 = new Int16Array(f32.length);
+          for (let i = 0; i < f32.length; i++) {
+            const s = Math.max(-1, Math.min(1, f32[i]));
+            i16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+          }
+          _micWs.send(i16.buffer);
+        };
+        src.connect(proc);
+        proc.connect(_micCtx.destination);
+      } catch (err) {
+        perm.textContent = 'Permission Denied';
+        sys('Microphone permission denied: ' + err.message);
+      }
+    }
+  </script>
+</body>
+</html>

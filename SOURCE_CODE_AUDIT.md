@@ -1,0 +1,10 @@
+# SILENT V2 — Source Code Audit & Architectural Review
+
+## 1. Root Cause of Previous GUI Mismatch (Reference Image 2 vs Reference Image 1)
+- **Finding**: While `core/offscreen_renderer.py` composited Reference Image 1 (`Silent V2_ Holographic AI Command Center.png`) accurately, `HybridBrainDashboard` in `ui.py` used a 3-column `QHBoxLayout` of opaque `QFrame#HudCard` widgets (`background: rgba(2,14,30,220); border: 1.5px solid #00d4ff`) and stacked `self.visual` (brain), `self.eye_visual` (eyes), and `self.avatar_visual` (avatar) vertically in `center_col`. On a desktop PyQt6 window, this produced a 3-column boxed dashboard with the eyes inside a separate rectangle above the avatar instead of the unified Reference Image 1 holographic stage.
+- **Resolution**: Implemented `HybridBrainDashboard.paintEvent` to paint the live `HolographicSceneCompositor` frame directly across the entire `HybridBrainDashboard` widget via `QPainter` + `QImage`, hid the opaque box containers, and positioned all interactive widgets proportionally in `resizeEvent` (`_layout_holographic_controls`) at the exact normalized coordinates of Reference Image 1 (`1672x941`).
+
+## 2. Audio, Lipsync & Concurrency Audit
+- **Speech-Synchronized Lipsync**: Verified `_pcm_visemes` (`main.py` & `ui.py`) computes 20 ms formant energy (`F1`/`F2`/fricative bands) and schedules timestamped viseme frames onto `FemaleAvatarController.push_visemes(frames, hop, at)`. Mouth movement stops immediately on silence or `interrupt_speech()`.
+- **Config Concurrency**: `_CFG_LOCK = threading.RLock()` in `memory/config_manager.py` and `APIManager` (`core/api_manager.py`) serializes all reads and atomic writes across `config/api_keys.json` and `config/ai_providers.json`.
+- **Vision Capability Guard**: `core/api_manager.py` (`model_supports_vision` and `APIManager.supports_vision`) prevents text-only models (such as `deepseek-chat` or text-only `qwen2.5`) from silently accepting image inputs and returning hallucinated descriptions.
