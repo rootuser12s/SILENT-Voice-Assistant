@@ -1,4 +1,18 @@
+<div align="center">
+
 # SILENT — AI Voice Assistant
+
+### Free JARVIS-style AI voice assistant for Windows & Linux
+
+![SILENT demo](assets/demo.gif)
+
+![SILENT command center](assets/command_center_preview.png)
+
+**Talk to it. It listens, sees your screen, and controls your computer.**
+
+⭐ Star this repo if you like it — it helps a student project grow!
+
+</div>
 
 SILENT is a desktop AI voice assistant with a holographic command-center GUI,
 built as a personal learning project. It talks, listens, sees your screen,
